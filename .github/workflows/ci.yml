@@ -9,7 +9,7 @@ on:
 jobs:
   build-and-test-macos:
     name: Build & Test (macOS)
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
     - name: Checkout
@@ -18,7 +18,7 @@ jobs:
     - name: Setup Xcode
       uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
       with:
-        xcode-version: '15.4'
+        xcode-version: '16.4'
 
     - name: Build Package
       run: swift build -v
@@ -28,7 +28,7 @@ jobs:
 
   build-ios:
     name: Build (iOS)
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
     - name: Checkout
@@ -37,13 +37,16 @@ jobs:
     - name: Setup Xcode
       uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
       with:
-        xcode-version: '15.4'
+        xcode-version: '16.4'
 
     - name: Build for iOS Simulator
+      # "shell: bash" turns on pipefail. Without it the step reports xcpretty's exit
+      # code, and a failed build passes.
+      shell: bash
       run: |
         xcodebuild build \
           -scheme Keystone \
-          -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5' \
+          -destination 'generic/platform=iOS Simulator' \
           -skipPackagePluginValidation \
           | xcpretty --color
 
