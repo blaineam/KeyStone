@@ -2,6 +2,17 @@
 
 All notable changes to KeyStone are documented here. This project adheres to [Semantic Versioning](https://semver.org/). Releases before 2.6.0 are described by their tags and commit history.
 
+## [Unreleased]
+
+### Changed
+
+- The minimum TreeSitterLanguages version is now 2.1.1 (was 2.0.0). TreeSitterLanguages 2.1.x changes only its README and CI; its library code is the same as 2.0.0.
+
+### CI
+
+- CI and releases run on macOS 15 with Xcode 16.4, and a failed iOS build now fails its job. Actions updated: checkout 7.0.1, setup-xcode 1.7.0, action-gh-release 3.0.4.
+- The Release workflow can be started by hand as a dry run, which creates a draft release and removes it.
+
 ## [2.9.1] - 2026-10-22
 
 ### Fixed

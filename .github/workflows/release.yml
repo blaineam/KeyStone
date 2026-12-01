@@ -1,6 +1,9 @@
 name: Release
 
+# Pushing a v*.*.* tag publishes a release. Starting this by hand is a dry run: the same
+# steps, ending in a draft release (no tag is created) that the run then deletes.
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*.*.*'
@@ -12,7 +15,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup Xcode
       uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
@@ -34,11 +37,13 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Get version from tag
       id: get_version
-      run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then version=0.0.0-dryrun; else version=${GITHUB_REF#refs/tags/v}; fi
+        echo "VERSION=$version" >> "$GITHUB_OUTPUT"
 
     - name: Generate Release Notes
       id: release_notes
@@ -72,17 +77,29 @@ jobs:
         ### Requirements
         - iOS 17.0+ / macOS 14.0+
         - Swift 5.10+
-        - Xcode 15.4+
+        - Built and tested with Xcode 16.4
 
         See the [README](https://github.com/blaineam/KeyStone#readme) for full documentation.
         EOF
 
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
+      id: release
+      uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
       with:
+        tag_name: ${{ github.event_name == 'workflow_dispatch' && format('dryrun-{0}', github.run_id) || github.ref_name }}
         body_path: release_notes.md
-        draft: false
+        draft: ${{ github.event_name == 'workflow_dispatch' }}
         prerelease: false
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Remove the dry-run draft
+      if: always() && github.event_name == 'workflow_dispatch' && steps.release.outputs.id != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_ID: ${{ steps.release.outputs.id }}
+      run: |
+        draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .draft)
+        [ "$draft" = true ] || { echo "Release $RELEASE_ID is not a draft; leaving it"; exit 1; }
+        gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
