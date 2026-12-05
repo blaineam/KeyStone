@@ -44,3 +44,7 @@ fastlane/test_output
 
 # Code Injection
 iOSInjectionProject/
+
+soren-junit.xml
+soren-results.json
+soren-artifacts/
