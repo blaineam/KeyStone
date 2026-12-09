@@ -93,7 +93,9 @@ final class TreeSitterParser {
             if index >= bufferLength {
                 return nil
             }
-            let remaining = bufferLength - index
+            // One chunk at a time, like the text views' live provider: handing back the whole remainder on every
+            // read copied the rest of the document each time (quadratic memory for a large file, kept until the parse ends).
+            let remaining = min(bufferLength - index, 4 * 1_024)
             let bytesPointer = UnsafeMutablePointer<Int8>.allocate(capacity: remaining)
             bytesPointer.initialize(from: buffer.advanced(by: index), count: remaining)
             return TreeSitterTextProviderResult(bytes: bytesPointer, length: UInt32(remaining))
