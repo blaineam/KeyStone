@@ -222,10 +222,12 @@ public final class KeystoneConfiguration: ObservableObject {
         let defaults = UserDefaults.standard
 
         if defaults.object(forKey: Keys.fontSize) != nil {
-            fontSize = CGFloat(defaults.double(forKey: Keys.fontSize))
+            let v = defaults.double(forKey: Keys.fontSize)
+            if v.isFinite { fontSize = CGFloat(min(max(v, 6), 128)) }
         }
         if defaults.object(forKey: Keys.lineHeightMultiplier) != nil {
-            lineHeightMultiplier = CGFloat(defaults.double(forKey: Keys.lineHeightMultiplier))
+            let v = defaults.double(forKey: Keys.lineHeightMultiplier)
+            if v.isFinite { lineHeightMultiplier = CGFloat(min(max(v, 0.8), 4)) }
         }
         if defaults.object(forKey: Keys.showLineNumbers) != nil {
             showLineNumbers = defaults.bool(forKey: Keys.showLineNumbers)
@@ -270,10 +272,10 @@ public final class KeystoneConfiguration: ObservableObject {
             indentation.type = defaults.bool(forKey: Keys.indentUseTabs) ? .tabs : .spaces
         }
         if defaults.object(forKey: Keys.indentWidth) != nil {
-            indentation.width = defaults.integer(forKey: Keys.indentWidth)
+            indentation.width = min(max(defaults.integer(forKey: Keys.indentWidth), 1), 16)
         }
         if defaults.object(forKey: Keys.largeFileThreshold) != nil {
-            largeFileThreshold = defaults.integer(forKey: Keys.largeFileThreshold)
+            largeFileThreshold = max(defaults.integer(forKey: Keys.largeFileThreshold), 1)
         }
     }
 

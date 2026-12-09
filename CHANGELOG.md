@@ -4,6 +4,10 @@ All notable changes to KeyStone are documented here. This project adheres to [Se
 
 ## [Unreleased]
 
+### Security
+
+- Editor settings read back from UserDefaults (font size, line height, indent width, large-file threshold) are now range-checked, so a corrupted or tampered preference can no longer produce a zero/NaN/huge value.
+
 ### Changed
 
 - The minimum TreeSitterLanguages version is now 2.1.1 (was 2.0.0). TreeSitterLanguages 2.1.x changes only its README and CI; its library code is the same as 2.0.0.

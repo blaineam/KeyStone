@@ -8,6 +8,7 @@
 ## Findings fixed
 | # | Severity | Area | Summary | Fix commit |
 |---|----------|------|---------|------------|
+| 2 | Low | Input validation | Persisted settings (font size, line height, indent width, large-file threshold) loaded from UserDefaults without range checks; now clamped. | (this branch) |
 | 1 | Low | Memory / DoS | `TreeSitterParser.parse(_ string:)` answered each tree-sitter read with a fresh copy of the whole rest of the document, all kept until the parse ended (quadratic memory on a large file). It now hands back 4 KiB chunks, like the text views' own provider. | f6de8fc |
 
 ## Accepted risks (do not re-raise)
@@ -24,3 +25,4 @@
 |------|--------|--------|--------|
 | 2026-04-06 | (see SECURITY_AUDIT.md) | 1 | all findings fixed |
 | 2026-12-09 | f6de8fc | 2 | clean with accepted risks |
+| 2026-12-09 | (this branch) | 2 (second independent pass) | clean: no crypto, Keychain, network, or secrets in library; osv-scanner found no lockfile to scan (SwiftPM deps tree-sitter and TreeSitterLanguages are version-ranged, no Package.resolved committed); workflows SHA-pinned |
