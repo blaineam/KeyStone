@@ -12,13 +12,13 @@
 | 1 | Low | Memory / DoS | `TreeSitterParser.parse(_ string:)` answered each tree-sitter read with a fresh copy of the whole rest of the document, all kept until the parse ended (quadratic memory on a large file). It now hands back 4 KiB chunks, like the text views' own provider. | f6de8fc |
 
 ## Accepted risks (do not re-raise)
-- Regular-expression find/replace on a user-typed pattern: capped at 1000 characters and 10,000 matches, but NSRegularExpression has no timeout, so a pathological pattern can stall the editor the user typed it into.
+- Regular-expression find/replace on a user-typed pattern: capped at 1000 characters, 10,000 matches and (since 2026-12-10) a 2 s time budget enforced via `.reportProgress`, so a pathological pattern is cut off (tests: RegexDeadlineTests).
 - JavaScriptFormatter runs js-beautify and terser in an isolated JavaScriptCore context (no bridged objects, no network). Input is capped at 2 MiB; formatting on the calling thread can still be slow on adversarial input.
 - TailFollowManager re-reads the whole followed file on each poll: a cost for the host app to choose its interval for, not a vulnerability.
 - Remaining `fatalError`s guard programmer invariants (UIKit contract types, tree state), not document content.
 
 ## Owner action required
-- None. (Optional: branch protection.)
+- None. (Branch protection is a GitHub repository setting, left unset on this solo repo.)
 
 ## History
 | Date | Commit | Passes | Result |

@@ -69,6 +69,9 @@ public struct SearchQuery: Hashable, Equatable {
         self.range = range
     }
 
+    /// Longest a single regular-expression search may run.
+    static let regexTimeBudget: TimeInterval = 2
+
     func matches(in string: NSString) -> [NSTextCheckingResult] {
         let pattern = annotatedText
         if matchMethod == .regularExpression && pattern.count > 1000 {
@@ -78,7 +81,14 @@ public struct SearchQuery: Hashable, Equatable {
             let regex = try NSRegularExpression(pattern: pattern, options: regularExpressionOptions)
             let searchRange = range ?? NSRange(location: 0, length: string.length)
             var results: [NSTextCheckingResult] = []
-            regex.enumerateMatches(in: string as String, options: [], range: searchRange) { match, _, stop in
+            // .reportProgress makes ICU call back during backtracking, so a pathological
+            // pattern is cut off at the deadline instead of stalling the editor.
+            let deadline = Date().addingTimeInterval(Self.regexTimeBudget)
+            regex.enumerateMatches(in: string as String, options: [.reportProgress], range: searchRange) { match, _, stop in
+                if Date() > deadline {
+                    stop.pointee = true
+                    return
+                }
                 guard let match = match else { return }
                 results.append(match)
                 if results.count >= 10_000 {

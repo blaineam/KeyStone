@@ -277,7 +277,14 @@ public class FindReplaceManager: ObservableObject {
 
         let fullRange = NSRange(location: 0, length: textLength)
 
-        regex.enumerateMatches(in: text, options: [], range: fullRange) { match, _, stop in
+        // .reportProgress lets ICU call back during backtracking so a pathological
+        // pattern is cut off at the deadline instead of stalling the editor.
+        let deadline = Date().addingTimeInterval(SearchQuery.regexTimeBudget)
+        regex.enumerateMatches(in: text, options: [.reportProgress], range: fullRange) { match, _, stop in
+            if Date() > deadline {
+                stop.pointee = true
+                return
+            }
             guard let match = match else { return }
             if foundMatches.count >= 10_000 {
                 stop.pointee = true
