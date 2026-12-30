@@ -17,13 +17,15 @@ jobs:
   channel:
     name: Who gets this version
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions: { contents: read, actions: write }   # reads the test runs of the tagged commit, and starts the ones it lacks
     outputs:
       prerelease: ${{ steps.c.outputs.prerelease }}
       latest: ${{ steps.c.outputs.latest }}
+      core: ${{ steps.c.outputs.core }}
+      testers: ${{ steps.c.outputs.testers }}
     steps:
       - id: c
-        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        uses: blaineam/ark/release@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
 
   build-and-test:
     name: Build & Test
@@ -59,8 +61,16 @@ jobs:
     - name: Get version from tag
       id: get_version
       run: |
-        if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then version=0.0.0-dryrun; else version=${GITHUB_REF#refs/tags/v}; fi
+        if [ "$GITHUB_REF_TYPE" != tag ]; then version=0.0.0-dryrun; else version=${GITHUB_REF#refs/tags/v}; fi
         echo "VERSION=$version" >> "$GITHUB_OUTPUT"
+
+    # What changed, from CHANGELOG.md. A run by hand from a branch is a dry run and has nothing to describe.
+    - if: github.ref_type == 'tag'
+      uses: blaineam/ark/release/notes@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      with:
+        version: ${{ needs.channel.outputs.core }}
+        testers: ${{ needs.channel.outputs.testers }}
+        prefix: v
 
     - name: Generate Release Notes
       id: release_notes
@@ -69,6 +79,9 @@ jobs:
         ## Keystone ${{ steps.get_version.outputs.VERSION }}
 
         A powerful, cross-platform code editor component for SwiftUI.
+
+        ### What's new
+        @NEWS@
 
         ### Installation
 
@@ -98,22 +111,25 @@ jobs:
 
         See the [README](https://github.com/blaineam/KeyStone#readme) for full documentation.
         EOF
+        # Put in by itself, never pasted into the script: the changelog is text, not code.
+        [ -f release-notes.md ] || echo "Dry run." > release-notes.md
+        sed -i.bak -e '/@NEWS@/{r release-notes.md' -e 'd;}' release_notes.md
 
     - name: Create GitHub Release
       id: release
       uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
       with:
-        tag_name: ${{ github.event_name == 'workflow_dispatch' && format('dryrun-{0}', github.run_id) || github.ref_name }}
+        tag_name: ${{ github.ref_type != 'tag' && format('dryrun-{0}', github.run_id) || github.ref_name }}
         body_path: release_notes.md
-        draft: ${{ github.event_name == 'workflow_dispatch' }}
-        prerelease: ${{ github.event_name != 'workflow_dispatch' && needs.channel.outputs.prerelease == 'true' }}
-        make_latest: ${{ github.event_name != 'workflow_dispatch' && needs.channel.outputs.latest || 'false' }}
+        draft: ${{ github.ref_type != 'tag' }}
+        prerelease: ${{ github.ref_type == 'tag' && needs.channel.outputs.prerelease == 'true' }}
+        make_latest: ${{ github.ref_type == 'tag' && needs.channel.outputs.latest || 'false' }}
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Remove the dry-run draft
-      if: always() && github.event_name == 'workflow_dispatch' && steps.release.outputs.id != ''
+      if: always() && github.ref_type != 'tag' && steps.release.outputs.id != ''
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_ID: ${{ steps.release.outputs.id }}

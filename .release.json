@@ -1,0 +1,11 @@
+{
+  "workflows": ["release.yml"],
+  "stages": {
+    "lint": [{ "workflow": "ci.yml", "jobs": "Swift Lint", "always": true }],
+    "build": [{ "workflow": "ci.yml", "jobs": "Build*", "always": true }],
+    "unit": [{ "workflow": "ci.yml", "jobs": "Build & Test*", "always": true }],
+    "qa": "A code library: its tests are the unit stage.",
+    "e2e": "A code library: there is no app to walk through.",
+    "cross-device": "A code library: nothing here talks to another device."
+  }
+}
