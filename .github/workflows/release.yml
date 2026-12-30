@@ -1,7 +1,9 @@
 name: Release
 
-# Pushing a v*.*.* tag publishes a release. Starting this by hand is a dry run: the same
-# steps, ending in a draft release (no tag is created) that the run then deletes.
+# The tag decides who gets a version, by the rule every app shares (blaineam/ark, release/): vX.Y.Z publishes a
+# release for everyone, vX.Y.Z-rc.N a pre-release that Swift Package Manager only picks when asked for by name.
+# Any other tag is refused. Starting this by hand from a branch is a dry run: the same steps, ending in a draft
+# release (no tag is created) that the run then deletes.
 on:
   workflow_dispatch:
   push:
@@ -12,8 +14,20 @@ permissions:
   contents: read
 
 jobs:
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      prerelease: ${{ steps.c.outputs.prerelease }}
+      latest: ${{ steps.c.outputs.latest }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+
   build-and-test:
     name: Build & Test
+    needs: channel
     runs-on: macos-15
 
     steps:
@@ -33,7 +47,7 @@ jobs:
 
   create-release:
     name: Create Release
-    needs: build-and-test
+    needs: [channel, build-and-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,7 +106,8 @@ jobs:
         tag_name: ${{ github.event_name == 'workflow_dispatch' && format('dryrun-{0}', github.run_id) || github.ref_name }}
         body_path: release_notes.md
         draft: ${{ github.event_name == 'workflow_dispatch' }}
-        prerelease: false
+        prerelease: ${{ github.event_name != 'workflow_dispatch' && needs.channel.outputs.prerelease == 'true' }}
+        make_latest: ${{ github.event_name != 'workflow_dispatch' && needs.channel.outputs.latest || 'false' }}
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
